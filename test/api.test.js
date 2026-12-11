@@ -154,4 +154,49 @@ describe("Notes CRUD REST API", () => {
     const finalBody = await finalList.json();
     assert.equal(finalBody.count, 0);
   });
+
+  it("Vercel serverless handler works with pre-parsed req.body", async () => {
+    const { default: vercelHandler } = await import("../api/index.js");
+    const mockRes = () => {
+      const res = {
+        status: 0,
+        headers: {},
+        body: "",
+        writeHead(status, headers) {
+          res.status = status;
+          res.headers = headers;
+        },
+        end(chunk) {
+          res.body = chunk ? String(chunk) : "";
+        },
+      };
+      return res;
+    };
+
+    const healthRes = mockRes();
+    await vercelHandler({ url: "/health", method: "GET", headers: {} }, healthRes);
+    assert.equal(healthRes.status, 200);
+    assert.equal(JSON.parse(healthRes.body).status, "ok");
+
+    const postRes = mockRes();
+    await vercelHandler(
+      {
+        url: "/notes",
+        method: "POST",
+        headers: {},
+        body: { title: "Vercel Note", content: "Pre-parsed body test" },
+      },
+      postRes
+    );
+    assert.equal(postRes.status, 201);
+    const created = JSON.parse(postRes.body).note;
+    assert.equal(created.title, "Vercel Note");
+
+    const delRes = mockRes();
+    await vercelHandler(
+      { url: `/notes/${created.id}`, method: "DELETE", headers: {} },
+      delRes
+    );
+    assert.equal(delRes.status, 200);
+  });
 });

@@ -38,7 +38,45 @@ function sendJson(res, status, payload) {
   res.end(body);
 }
 
+function parseJsonObject(raw, required) {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    if (required) {
+      throw new HttpError(400, "Request body must not be empty.");
+    }
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new HttpError(400, "Request body must be a JSON object.");
+    }
+    return parsed;
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    throw new HttpError(400, "Invalid JSON payload.");
+  }
+}
+
 async function readJsonBody(req, { required = true } = {}) {
+  // Vercel's Node.js runtime may pre-parse req.body before invoking the handler.
+  if (req.body !== undefined) {
+    if (typeof req.body === "string") {
+      return parseJsonObject(req.body, required);
+    }
+    if (Buffer.isBuffer(req.body)) {
+      return parseJsonObject(req.body.toString("utf8"), required);
+    }
+    if (req.body === null || typeof req.body !== "object" || Array.isArray(req.body)) {
+      throw new HttpError(400, "Request body must be a JSON object.");
+    }
+    if (Object.keys(req.body).length === 0 && required) {
+      throw new HttpError(400, "Request body must not be empty.");
+    }
+    return req.body;
+  }
+
   const chunks = [];
   let totalBytes = 0;
 
@@ -50,24 +88,7 @@ async function readJsonBody(req, { required = true } = {}) {
     chunks.push(chunk);
   }
 
-  const raw = Buffer.concat(chunks).toString("utf8").trim();
-  if (!raw) {
-    if (required) {
-      throw new HttpError(400, "Request body must not be empty.");
-    }
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new HttpError(400, "Request body must be a JSON object.");
-    }
-    return parsed;
-  } catch (err) {
-    if (err instanceof HttpError) throw err;
-    throw new HttpError(400, "Invalid JSON payload.");
-  }
+  return parseJsonObject(Buffer.concat(chunks).toString("utf8"), required);
 }
 
 function validateNoteCreate(body) {
@@ -159,18 +180,18 @@ async function serveStatic(publicDir, reqPath, res) {
 }
 
 /**
- * Creates the HTTP server for the Notes CRUD application.
+ * Creates the HTTP request handler shared by the local server and Vercel serverless function.
  * @param {{ dataFile?: string, publicDir?: string, seedIfMissing?: boolean }} [options]
- * @returns {http.Server}
+ * @returns {(req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>}
  */
-export function createAppServer(options = {}) {
+export function createRequestHandler(options = {}) {
   const dataFile = options.dataFile || path.join(__dirname, "data", "notes.json");
   const publicDir = options.publicDir || path.join(__dirname, "public");
   const store = new NotesStore(dataFile, {
     seedIfMissing: options.seedIfMissing ?? true,
   });
 
-  return http.createServer(async (req, res) => {
+  return async (req, res) => {
     try {
       const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
       const pathname = decodeURIComponent(url.pathname);
@@ -295,7 +316,16 @@ export function createAppServer(options = {}) {
       console.error("Unhandled server error:", err);
       sendJson(res, 500, { error: "Internal server error." });
     }
-  });
+  };
+}
+
+/**
+ * Creates the HTTP server for the Notes CRUD application.
+ * @param {{ dataFile?: string, publicDir?: string, seedIfMissing?: boolean }} [options]
+ * @returns {http.Server}
+ */
+export function createAppServer(options = {}) {
+  return http.createServer(createRequestHandler(options));
 }
 
 const isMainModule =
