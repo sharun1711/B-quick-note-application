@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "outputDirectory": "public",
+  "functions": {
+    "api/**": {
+      "excludeFiles": "{public,test}/**"
+    }
+  },
   "rewrites": [
     { "source": "/notes", "destination": "/api/index.js" },
     { "source": "/notes/:id", "destination": "/api/index.js" },
