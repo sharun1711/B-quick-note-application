@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuickNotes — Full-Stack CRUD Notes</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <line x1="10" y1="9" x2="8" y2="9" />
+            </svg>
+          </div>
+          <div>
+            <h1>QuickNotes</h1>
+            <p class="subtitle">REST API &amp; Async Fetch JSON Store</p>
+          </div>
+        </div>
+
+        <div class="topbar-meta">
+          <span class="status-pill" id="api-status" aria-live="polite">
+            <span class="status-dot"></span>
+            <span id="api-status-text">Syncing...</span>
+          </span>
+          <span class="count-badge" id="notes-count">0 notes</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="composer-panel" aria-labelledby="composer-heading">
+          <div class="panel-header">
+            <h2 id="composer-heading">New Note</h2>
+            <span class="shortcut-hint">Ctrl + Enter</span>
+          </div>
+
+          <form id="note-form" class="note-form" novalidate>
+            <div class="field">
+              <label for="note-title">Title</label>
+              <input
+                id="note-title"
+                name="title"
+                type="text"
+                maxlength="120"
+                placeholder="e.g. Sprint planning takeaways"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="note-content">Content <span class="required">*</span></label>
+                <span class="char-count" id="char-count">0 / 5000</span>
+              </div>
+              <textarea
+                id="note-content"
+                name="content"
+                rows="5"
+                maxlength="5000"
+                placeholder="Write your note here..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="note-tag">Tag</label>
+                <input
+                  id="note-tag"
+                  name="tag"
+                  type="text"
+                  maxlength="24"
+                  placeholder="General"
+                  list="tag-suggestions"
+                  autocomplete="off"
+                />
+                <datalist id="tag-suggestions">
+                  <option value="General"></option>
+                  <option value="Work"></option>
+                  <option value="Ideas"></option>
+                  <option value="Personal"></option>
+                  <option value="Tip"></option>
+                </datalist>
+              </div>
+
+              <div class="field">
+                <span class="field-label">Color</span>
+                <div class="color-picker" role="radiogroup" aria-label="Note color">
+                  <label class="color-swatch swatch-slate" title="Slate">
+                    <input type="radio" name="color" value="slate" checked />
+                    <span></span>
+                  </label>
+                  <label class="color-swatch swatch-indigo" title="Indigo">
+                    <input type="radio" name="color" value="indigo" />
+                    <span></span>
+                  </label>
+                  <label class="color-swatch swatch-emerald" title="Emerald">
+                    <input type="radio" name="color" value="emerald" />
+                    <span></span>
+                  </label>
+                  <label class="color-swatch swatch-amber" title="Amber">
+                    <input type="radio" name="color" value="amber" />
+                    <span></span>
+                  </label>
+                  <label class="color-swatch swatch-rose" title="Rose">
+                    <input type="radio" name="color" value="rose" />
+                    <span></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="save-btn">
+                Save Note
+              </button>
+              <button type="button" class="btn btn-ghost" id="reset-btn">
+                Clear
+              </button>
+            </div>
+          </form>
+        </aside>
+
+        <section class="board-panel" aria-labelledby="board-heading">
+          <div class="board-toolbar">
+            <h2 id="board-heading" class="visually-hidden">Saved Notes</h2>
+
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Search notes by title, content, or tag..."
+                aria-label="Search notes"
+              />
+            </div>
+
+            <div class="toolbar-actions">
+              <select id="tag-filter" aria-label="Filter by tag">
+                <option value="all">All tags</option>
+              </select>
+
+              <button
+                type="button"
+                class="btn btn-danger-outline"
+                id="clear-all-btn"
+                title="Delete all notes"
+              >
+                Delete All
+              </button>
+            </div>
+          </div>
+
+          <div id="notes-grid" class="notes-grid" aria-live="polite"></div>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="4" y="4" width="16" height="16" rx="2" />
+                <line x1="8" y1="9" x2="16" y2="9" />
+                <line x1="8" y1="13" x2="14" y2="13" />
+              </svg>
+            </div>
+            <h3 id="empty-title">No notes yet</h3>
+            <p id="empty-description">
+              Create your first note on the left to store it in the local JSON store.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Edit Note Modal -->
+    <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-dialog-title">
+      <form id="edit-form" class="edit-form" method="dialog" novalidate>
+        <div class="dialog-header">
+          <h2 id="edit-dialog-title">Edit Note</h2>
+          <button type="button" class="icon-btn" id="close-edit-btn" aria-label="Close dialog">
+            &times;
+          </button>
+        </div>
+
+        <input type="hidden" id="edit-id" />
+
+        <div class="field">
+          <label for="edit-title">Title</label>
+          <input id="edit-title" type="text" maxlength="120" required />
+        </div>
+
+        <div class="field">
+          <label for="edit-content">Content</label>
+          <textarea id="edit-content" rows="5" maxlength="5000" required></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="edit-tag">Tag</label>
+            <input id="edit-tag" type="text" maxlength="24" list="tag-suggestions" />
+          </div>
+
+          <div class="field">
+            <label for="edit-color">Color</label>
+            <select id="edit-color">
+              <option value="slate">Slate</option>
+              <option value="indigo">Indigo</option>
+              <option value="emerald">Emerald</option>
+              <option value="amber">Amber</option>
+              <option value="rose">Rose</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="form-error" id="edit-error" role="alert" hidden></p>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-ghost" id="cancel-edit-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="update-btn">Save Changes</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

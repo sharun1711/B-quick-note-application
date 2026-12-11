@@ -1,0 +1,29 @@
+[
+  {
+    "id": "73d20445-37a4-4c09-b9e6-1ac5b25e0ce3",
+    "title": "sharun",
+    "content": "creating this portal for workora task one",
+    "tag": "Tip",
+    "color": "amber",
+    "createdAt": "2026-12-11T20:41:53.117Z",
+    "updatedAt": "2026-12-11T20:41:53.117Z"
+  },
+  {
+    "id": "welcome-note-1",
+    "title": "Welcome to QuickNotes",
+    "content": "This full-stack app persists notes to a local JSON store via RESTful endpoints (GET, POST, PATCH, DELETE) using asynchronous fetch() calls.",
+    "tag": "General",
+    "color": "emerald",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-11T20:42:07.288Z"
+  },
+  {
+    "id": "welcome-note-2",
+    "title": "Keyboard Shortcut",
+    "content": "Press Ctrl+Enter (or Cmd+Enter on macOS) inside the note editor to save a note right away. Click Edit on any card to update it inline.",
+    "tag": "Tip",
+    "color": "slate",
+    "createdAt": "2026-12-12T00:01:00.000Z",
+    "updatedAt": "2026-12-11T20:42:22.867Z"
+  }
+]
